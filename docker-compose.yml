@@ -1,0 +1,13 @@
+services:
+  weiyun2webdav:
+    build: .
+    image: weiyun2webdav:local
+    ports:
+      - "8000:8000"
+    environment:
+      WEIYUN_MCP_URL: "https://www.weiyun.com/api/v3/mcpserver"
+      WEIYUN_ENV_ID: ""
+      TMP_DIR: "/tmp/weiyun2webdav"
+    tmpfs:
+      - /tmp/weiyun2webdav
+    restart: unless-stopped
