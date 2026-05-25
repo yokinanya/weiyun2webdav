@@ -1,7 +1,7 @@
 services:
   weiyun2webdav:
     build: .
-    image: weiyun2webdav:local
+    image: yokinanya/weiyun2webdav:latest
     ports:
       - "8000:8000"
     environment:
