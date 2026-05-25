@@ -60,4 +60,20 @@ def _settings(tmp_path: Path) -> Settings:
         mcp_url="http://mcp.local",
         env_id=None,
         tmp_dir=tmp_path,
+        dav_prefix="/dav",
     )
+
+
+def test_webdav_can_mount_under_custom_prefix(tmp_path) -> None:
+    backend = FakeBackend()
+    factory = FakeBackendFactory(backend)
+    settings = Settings(
+        mcp_url="http://mcp.local",
+        env_id=None,
+        tmp_dir=tmp_path,
+        dav_prefix="/weiyun/dav",
+    )
+    client = TestClient(create_app(settings, factory))  # type: ignore[arg-type]
+    response = client.put("/weiyun/dav/a.txt", content=b"payload", auth=("weiyun", TOKEN))
+    assert response.status_code == 201
+    assert backend.uploaded == ("/a.txt", b"payload")

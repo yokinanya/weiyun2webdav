@@ -8,6 +8,7 @@ services:
       WEIYUN_MCP_URL: "https://www.weiyun.com/api/v3/mcpserver"
       WEIYUN_ENV_ID: ""
       TMP_DIR: "/tmp/weiyun2webdav"
+      DAV_PREFIX: "/dav"
     tmpfs:
       - /tmp/weiyun2webdav
     restart: unless-stopped

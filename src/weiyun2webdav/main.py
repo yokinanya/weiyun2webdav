@@ -19,8 +19,12 @@ def create_app(
     app = FastAPI(title="weiyun2webdav")
     _install_handlers(app)
     app.include_router(
-        create_dav_router(resolved_factory, resolved_settings.tmp_dir),
-        prefix="/dav",
+        create_dav_router(
+            resolved_factory,
+            resolved_settings.tmp_dir,
+            resolved_settings.dav_prefix,
+        ),
+        prefix=resolved_settings.dav_prefix,
     )
     return app
 

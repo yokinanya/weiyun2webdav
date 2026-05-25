@@ -9,11 +9,10 @@ from weiyun2webdav.http_io import stream_response, write_temp_file
 from weiyun2webdav.models import EntryKind
 from weiyun2webdav.paths import normalize_path
 
-DAV_PREFIX = "/dav"
 DAV_METHODS = "OPTIONS, PROPFIND, GET, PUT, MKCOL, DELETE, MOVE"
 
 
-def create_dav_router(backend_factory: BackendFactory, tmp_dir: Path) -> APIRouter:
+def create_dav_router(backend_factory: BackendFactory, tmp_dir: Path, dav_prefix: str) -> APIRouter:
     router = APIRouter()
 
     @router.api_route("/{path:path}", methods=["OPTIONS"])
@@ -25,7 +24,7 @@ def create_dav_router(backend_factory: BackendFactory, tmp_dir: Path) -> APIRout
     async def propfind(path: str, request: Request) -> Response:
         backend = _backend_from_basic(request, backend_factory)
         try:
-            xml = await _propfind_xml(backend, path, request)
+            xml = await _propfind_xml(backend, path, request, dav_prefix)
             return Response(
                 xml,
                 status_code=207,
@@ -74,7 +73,7 @@ def create_dav_router(backend_factory: BackendFactory, tmp_dir: Path) -> APIRout
     async def move(path: str, request: Request) -> Response:
         backend = _backend_from_basic(request, backend_factory)
         try:
-            destination = _destination_path(request.headers.get("Destination", ""))
+            destination = _destination_path(request.headers.get("Destination", ""), dav_prefix)
             await backend.move(normalize_path(path), destination)
             return Response(status_code=201, headers=_dav_headers())
         finally:
@@ -83,13 +82,13 @@ def create_dav_router(backend_factory: BackendFactory, tmp_dir: Path) -> APIRout
     return router
 
 
-async def _propfind_xml(backend, path: str, request: Request) -> str:
+async def _propfind_xml(backend, path: str, request: Request, dav_prefix: str) -> str:
     target = normalize_path(path)
     depth = request.headers.get("Depth", "1")
     path_ref = await backend.resolve(target)
     if path_ref.kind is EntryKind.DIR and depth != "0":
-        return multistatus_for_listing(DAV_PREFIX, await backend.list_dir(target))
-    return multistatus_for_path(DAV_PREFIX, path_ref)
+        return multistatus_for_listing(dav_prefix, await backend.list_dir(target))
+    return multistatus_for_path(dav_prefix, path_ref)
 
 
 def _backend_from_basic(request: Request, backend_factory: BackendFactory):
@@ -104,10 +103,10 @@ def _dav_headers() -> dict[str, str]:
     }
 
 
-def _destination_path(destination: str) -> str:
+def _destination_path(destination: str, dav_prefix: str) -> str:
     if not destination:
         raise RuntimeError("Destination header is required")
-    marker = DAV_PREFIX
+    marker = dav_prefix
     if marker not in destination:
-        raise RuntimeError(f"Destination must target {DAV_PREFIX}: {destination}")
+        raise RuntimeError(f"Destination must target {dav_prefix}: {destination}")
     return normalize_path(destination.split(marker, 1)[1])

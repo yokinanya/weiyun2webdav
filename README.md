@@ -11,6 +11,7 @@
 export WEIYUN_MCP_URL="https://www.weiyun.com/api/v3/mcpserver"
 export WEIYUN_ENV_ID=""
 export TMP_DIR="/tmp"
+export DAV_PREFIX="/dav"
 ```
 
 ## 运行
@@ -35,6 +36,7 @@ docker build -t weiyun2webdav:local .
 docker run --rm -p 8000:8000 \
   -e WEIYUN_MCP_URL="https://www.weiyun.com/api/v3/mcpserver" \
   -e TMP_DIR="/tmp/weiyun2webdav" \
+  -e DAV_PREFIX="/dav" \
   --tmpfs /tmp/weiyun2webdav \
   weiyun2webdav:local
 ```
@@ -58,4 +60,31 @@ GNOME 文件管理器连接地址：
 
 ```text
 dav://127.0.0.1:8000/dav/
+```
+
+## Nginx 子路径反向代理
+
+如果要通过 `https://example.com:5552/weiyun/dav/` 访问，设置：
+
+```bash
+export DAV_PREFIX="/weiyun/dav"
+```
+
+Nginx 示例：
+
+```nginx
+location /weiyun/dav/ {
+    proxy_pass http://127.0.0.1:8000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_request_buffering off;
+    client_max_body_size 0;
+}
+```
+
+客户端连接地址：
+
+```text
+davs://example.com:5552/weiyun/dav/
 ```
